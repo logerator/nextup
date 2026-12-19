@@ -31,12 +31,16 @@ def load_gamedata(engine: sa.Engine) -> GameData:
                 Level(r.level, r.cost, r.resource, r.seconds, r.town_hall_required, r.hero_hall_required))
 
         counts: dict[int, dict[int, int]] = {}
-        for r in c.execute(sa.text("select data_id, town_hall, count from town_hall_counts")):
+        after_merges: dict[int, dict[int, int]] = {}
+        for r in c.execute(sa.text("select data_id, town_hall, count, count_after_merges from town_hall_counts")):
             counts.setdefault(r.data_id, {})[r.town_hall] = r.count
+            if r.count_after_merges is not None:
+                after_merges.setdefault(r.data_id, {})[r.town_hall] = r.count_after_merges
 
         items = {
             r.data_id: Item(r.data_id, r.slug, r.name, r.category, r.track,
-                            tuple(levels.get(r.data_id, ())), counts.get(r.data_id, {}))
+                            tuple(levels.get(r.data_id, ())), counts.get(r.data_id, {}),
+                            after_merges.get(r.data_id, {}))
             for r in c.execute(sa.text("select data_id, slug, name, category, track from items order by data_id"))
         }
 

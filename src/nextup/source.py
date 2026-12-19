@@ -42,7 +42,9 @@ def _item(raw: dict) -> Item | None:
     if not isinstance(raw.get("levels"), list) or not isinstance(raw.get("dataId"), int):
         return None
     levels = tuple(lv for lv in (_level(r) for r in raw["levels"]) if lv is not None)
-    counts = {int(c["townHallLevel"]): int(c["count"]) for c in raw.get("availablePerTownHall", [])}
+    per_th = raw.get("availablePerTownHall", [])
+    counts = {int(c["townHallLevel"]): int(c["count"]) for c in per_th}
+    after_merges = {int(c["townHallLevel"]): int(c["countAfterMerges"]) for c in per_th if "countAfterMerges" in c}
     return Item(
         data_id=raw["dataId"],
         slug=raw["id"],
@@ -51,6 +53,7 @@ def _item(raw: dict) -> Item | None:
         track="hero" if raw.get("category") == "hero" else "builder",
         levels=levels,
         counts=counts,
+        counts_after_merges=after_merges,
     )
 
 

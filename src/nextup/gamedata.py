@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -24,6 +24,8 @@ class Item:
     track: str  # builder or hero
     levels: tuple[Level, ...]
     counts: dict[int, int]  # Town Hall level -> how many are allowed
+    # Town Hall level -> how many are left once two copies are merged into a new building (TH16+)
+    counts_after_merges: dict[int, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

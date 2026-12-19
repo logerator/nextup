@@ -53,5 +53,5 @@ Tests marked `db` need `DATABASE_URL` and skip without it. They reset that datab
 ## Limits of this version
 
 - Loot per hour is a rough estimate (`data/loot_rates.csv`).
-- Building merges at Town Hall 16 and above aren't modelled yet, so plans for those accounts include extra buildings.
+- Building merges at Town Hall 16 and above are modelled by count only: merged-away buildings aren't rebuilt, but a merged building can be planned before the two it's made from are maxed.
 - Walls, the laboratory, pets, hero equipment and the Builder Base are out of scope for now.

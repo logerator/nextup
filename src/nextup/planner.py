@@ -97,7 +97,10 @@ def make_plan(village: Village, data: GameData, settings: Settings) -> Plan:
         allowed = item.counts.get(th, 0) if item.track == "builder" else 1
         starts = starts[:allowed]
         if item.track == "builder":
-            starts += [(0, 0)] * (allowed - len(starts))
+            # From Town Hall 16, copies get merged into new buildings. Owned copies still need maxing before
+            # they're merged, but merged-away copies are gone, so new ones are built only up to what remains.
+            wanted = min(allowed, item.counts_after_merges.get(th, allowed))
+            starts += [(0, 0)] * (wanted - len(starts))
         by_level = {lv.level: lv for lv in item.levels}
         for index, (level, ready) in enumerate(starts):
             inst = _Instance(item, index, level, ready, cap)

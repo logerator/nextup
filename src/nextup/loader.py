@@ -50,10 +50,12 @@ def load(engine: sa.Engine, items: list[Item], loot: dict[int, dict[str, int]], 
             c.execute(sa.text(
                 "insert into item_levels (data_id, level, cost, resource, seconds, town_hall_required, hero_hall_required) "
                 "values (:data_id, :level, :cost, :resource, :seconds, :th, :hh)"), level_rows)
-        count_rows = [{"data_id": i.data_id, "th": th, "count": n} for i in items for th, n in i.counts.items()]
+        count_rows = [{"data_id": i.data_id, "th": th, "count": n, "after": i.counts_after_merges.get(th)}
+                      for i in items for th, n in i.counts.items()]
         if count_rows:
             c.execute(sa.text(
-                "insert into town_hall_counts (data_id, town_hall, count) values (:data_id, :th, :count)"), count_rows)
+                "insert into town_hall_counts (data_id, town_hall, count, count_after_merges) "
+                "values (:data_id, :th, :count, :after)"), count_rows)
         if loot:
             c.execute(sa.text(
                 "insert into loot_rates (town_hall, gold_per_hour, elixir_per_hour, dark_elixir_per_hour, note) "

@@ -11,9 +11,9 @@ def levels(*specs, resource="gold"):
     return tuple(Level(i + 1, c, resource, s, th, hh) for i, (c, s, th, hh) in enumerate(specs))
 
 
-def item(data_id, lv, counts=None, track="builder", slug=None):
+def item(data_id, lv, counts=None, track="builder", slug=None, after_merges=None):
     return Item(data_id, slug or f"item-{data_id}", f"Item {data_id}", "hero" if track == "hero" else "defense",
-                track, lv, counts or {})
+                track, lv, counts or {}, after_merges or {})
 
 
 def data(*items, loot=None):
@@ -179,3 +179,22 @@ def test_income_jump_starts_on_the_first_affordable_checkin():
     loot = {5: {"gold": 1000, "elixir": 0, "dark_elixir": 0}}  # 60 min/day -> 1000 gold a day
     plan = make_plan(village(5, [Owned(A, 1, 1)]), data(item(A, lv, {5: 1}), loot=loot), settings(checkins=24, play=60))
     assert plan.steps[0].start_s == 216000  # 2.5 days, exactly on a check-in
+
+
+def test_merged_away_copies_are_not_rebuilt():
+    # Town Hall 17 allows 7 but all are merged away: a fully merged village plans none.
+    plan = make_plan(village(17, []), data(item(A, THREE_FREE, {17: 7}, after_merges={17: 0})), settings())
+    assert plan.steps == () and plan.unfinished == 0
+
+
+def test_new_copies_are_built_only_up_to_the_after_merge_count():
+    plan = make_plan(village(16, [Owned(A, 3, 1)]), data(item(A, THREE_FREE, {16: 7}, after_merges={16: 3})),
+                     settings())
+    assert sorted((s.from_level, s.to_level) for s in plan.steps) == [(0, 1), (0, 1), (1, 2), (1, 2), (2, 3), (2, 3)]
+
+
+def test_unmerged_owned_copies_are_still_maxed_before_merging():
+    # Five owned, three remain after merges: all five still need maxing, and none are added.
+    plan = make_plan(village(16, [Owned(A, 2, 5)]), data(item(A, THREE_FREE, {16: 7}, after_merges={16: 3})),
+                     settings())
+    assert [(s.from_level, s.to_level) for s in plan.steps] == [(2, 3)] * 5

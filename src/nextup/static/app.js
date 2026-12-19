@@ -27,7 +27,7 @@
     if (plan.unfinished) summary.textContent += ` ${plan.unfinished} upgrades couldn't be fitted in within 10 years: try more play time.`;
 
     const notes = [`Game data from ${fmtDate(plan.data_loaded_at)}.`,
-      'Loot per hour is a rough estimate, and building merges at Town Hall 16+ are not modelled yet.'];
+      'Loot per hour is a rough estimate.'];
     if (plan.unknown_items) notes.push(`${plan.unknown_items} items in your export aren't in the game data yet and were skipped.`);
     document.getElementById('notes').textContent = notes.join(' ');
 

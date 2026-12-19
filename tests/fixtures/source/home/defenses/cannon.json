@@ -30,7 +30,8 @@
   },
   {
    "townHallLevel": 3,
-   "count": 2
+   "count": 2,
+   "countAfterMerges": 1
   }
  ],
  "levels": [

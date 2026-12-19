@@ -52,3 +52,8 @@ def test_max_level_respects_hero_hall():
     hero = Item(2, "h", "H", "hero", "hero",
                 (Level(1, 0, "dark_elixir", 0, None, 1), Level(2, 0, "dark_elixir", 0, None, 3)), {})
     assert (max_level(hero, 18, 0), max_level(hero, 18, 1), max_level(hero, 18, 3)) == (0, 1, 2)
+
+
+def test_reads_counts_after_merges():
+    c = by_slug("cannon")
+    assert c.counts[3] == 2 and c.counts_after_merges == {3: 1}
