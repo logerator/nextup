@@ -4,6 +4,10 @@ An upgrade planner for Clash of Clans. Paste the village export from the game, s
 
 Built with Python, FastAPI and PostgreSQL.
 
+![A plan for an example Town Hall 15 village: 141 days across 6 builders, with each builder's upgrades, dates and costs](screenshots/2-plan.png)
+
+The screenshots use a made-up village, [screenshots/example-village.json](screenshots/example-village.json), which you can paste in to try it.
+
 ## How it works
 
 1. **Your village** comes from the game's own export (Settings → More Settings → export village data). It lists every building's level and the upgrades in progress.
