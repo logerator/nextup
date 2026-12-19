@@ -79,6 +79,7 @@ def test_rejects_oversized_body(client):
 def test_page_and_assets_served(client):
     page = client.get("/")
     assert page.status_code == 200 and "<form" in page.text
+    assert 'rel="icon"' in page.text  # no 404 for /favicon.ico
     assert client.get("/static/app.js").status_code == 200
     assert client.get("/static/styles.css").status_code == 200
 

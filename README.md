@@ -39,7 +39,7 @@ Rerun the loader after a game update to refresh the data. Each load replaces the
 .venv/Scripts/python -m pytest -q
 ```
 
-Tests marked `db` need `DATABASE_URL` and skip without it.
+Tests marked `db` need `DATABASE_URL` and skip without it. They reset that database, so rerun the loader afterwards.
 
 ## Deploying
 
