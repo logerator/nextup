@@ -1,13 +1,13 @@
 town_hall,gold_per_hour,elixir_per_hour,dark_elixir_per_hour,note
-1,60000,60000,0,rough assumption
-2,120000,120000,0,rough assumption
-3,180000,180000,0,rough assumption
-4,240000,240000,0,rough assumption
-5,300000,300000,0,rough assumption
-6,360000,360000,0,rough assumption
-7,420000,420000,2100,rough assumption
-8,480000,480000,2400,rough assumption
-9,540000,540000,2700,rough assumption
+1,30000,30000,0,player estimate: storages filled in 5 minutes
+2,102000,102000,0,player estimate: storages filled in 5 minutes
+3,1200000,1200000,0,player estimate: storages filled in 5 minutes
+4,6000000,6000000,0,player estimate: storages filled in 5 minutes
+5,12000000,12000000,0,player estimate: storages filled in 5 minutes
+6,12000000,12000000,0,player estimate: same as TH10, but no more than filling storages in 7.5 minutes
+7,12000000,12000000,160000,player estimate: same as TH10, but no more than filling storages in 7.5 minutes
+8,12000000,12000000,300000,player estimate: same as TH10, but no more than filling storages in 7.5 minutes
+9,12000000,12000000,300000,player estimate: same as TH10, but no more than filling storages in 7.5 minutes
 10,12000000,12000000,300000,player estimate: per 5 minutes 1000000 gold and elixir, 25000 dark
 11,14000000,14000000,360000,between TH10 and TH13: per 5 minutes about 1166667 gold and elixir, 30000 dark
 12,16000000,16000000,420000,between TH10 and TH13: per 5 minutes about 1333333 gold and elixir, 35000 dark
