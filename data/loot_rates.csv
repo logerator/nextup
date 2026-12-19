@@ -8,12 +8,12 @@ town_hall,gold_per_hour,elixir_per_hour,dark_elixir_per_hour,note
 7,420000,420000,2100,rough assumption
 8,480000,480000,2400,rough assumption
 9,540000,540000,2700,rough assumption
-10,600000,600000,3000,rough assumption
-11,660000,660000,3300,rough assumption
-12,720000,720000,3600,rough assumption
-13,780000,780000,3900,rough assumption
-14,840000,840000,4200,rough assumption
-15,900000,900000,4500,rough assumption
-16,960000,960000,4800,rough assumption
-17,1020000,1020000,5100,rough assumption
-18,1080000,1080000,5400,rough assumption
+10,12000000,12000000,300000,player estimate: per 5 minutes 1000000 gold and elixir, 25000 dark
+11,14000000,14000000,360000,between TH10 and TH13: per 5 minutes about 1166667 gold and elixir, 30000 dark
+12,16000000,16000000,420000,between TH10 and TH13: per 5 minutes about 1333333 gold and elixir, 35000 dark
+13,18000000,18000000,480000,player estimate: per 5 minutes 1500000 gold and elixir, 40000 dark
+14,21000000,21000000,540000,between TH13 and TH15: per 5 minutes 1750000 gold and elixir, 45000 dark
+15,24000000,24000000,600000,player estimate: per 5 minutes 2000000 gold and elixir, 50000 dark
+16,24000000,24000000,600000,player estimate: per 5 minutes 2000000 gold and elixir, 50000 dark
+17,24000000,24000000,600000,player estimate: per 5 minutes 2000000 gold and elixir, 50000 dark
+18,24000000,24000000,600000,player estimate: per 5 minutes 2000000 gold and elixir, 50000 dark
