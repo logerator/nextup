@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NextUp · Clash of Clans upgrade planner</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>NextUp</h1>
+      <p class="lede">Paste your village export, say how you play, and get a builder-by-builder upgrade plan with a finish date.</p>
+    </header>
+
+    <form id="plan-form" novalidate>
+      <label for="export">Village export
+        <span class="hint">In the game: Settings → More Settings → export village data, then paste it here.</span>
+      </label>
+      <textarea id="export" name="export" rows="7" required spellcheck="false" placeholder='{"tag":"#...","timestamp":...}'></textarea>
+
+      <div class="grid">
+        <label>Builders <input type="number" name="builders" min="1" max="7" value="5" required></label>
+        <label>Play minutes per day <input type="number" name="play_minutes_per_day" min="0" max="1440" value="60" required></label>
+        <label>Check-ins per day <input type="number" name="checkins_per_day" min="1" max="24" value="3" required></label>
+        <label>Goal
+          <select name="goal">
+            <option value="max_town_hall">Max my current Town Hall</option>
+            <option value="heroes_first">Heroes first</option>
+          </select>
+        </label>
+        <label>Gold now <input type="number" name="gold" min="0" value="0"></label>
+        <label>Elixir now <input type="number" name="elixir" min="0" value="0"></label>
+        <label>Dark elixir now <input type="number" name="dark_elixir" min="0" value="0"></label>
+      </div>
+
+      <button type="submit">Make my plan</button>
+      <p class="privacy">Your export is used to build the plan and is not stored.</p>
+      <p id="error" class="error" role="alert" hidden></p>
+    </form>
+
+    <section id="result" hidden aria-live="polite">
+      <h2>Your plan</h2>
+      <p id="summary" class="summary"></p>
+      <p id="notes" class="notes"></p>
+      <div id="builders"></div>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

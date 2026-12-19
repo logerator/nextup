@@ -1,0 +1,126 @@
+"""HTTP API and page for NextUp."""
+
+from __future__ import annotations
+
+import os
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Literal
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from nextup.export import ExportError, parse_export
+from nextup.gamedata import GameData
+from nextup.planner import Settings, make_plan
+
+STATIC = Path(__file__).parent / "static"
+MAX_BODY = 200_000
+MAX_RESOURCE = 10**10
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.gamedata = None
+    if os.environ.get("DATABASE_URL"):
+        from nextup.db import engine_from_env, load_gamedata
+
+        app.state.gamedata = load_gamedata(engine_from_env())
+    yield
+
+
+app = FastAPI(title="NextUp", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+@app.middleware("http")
+async def limit_body(request: Request, call_next):
+    if request.url.path.startswith("/api/"):
+        length = request.headers.get("content-length")
+        if length is not None and length.isdigit() and int(length) > MAX_BODY:
+            return JSONResponse({"detail": "That export is too large."}, status_code=413)
+        if length is None and len(await request.body()) > MAX_BODY:
+            return JSONResponse({"detail": "That export is too large."}, status_code=413)
+    return await call_next(request)
+
+
+@app.exception_handler(RequestValidationError)
+async def readable_validation_error(request: Request, exc: RequestValidationError):
+    # Never echo the submitted values back: the export carries the player's tag.
+    first = exc.errors()[0] if exc.errors() else {}
+    where = ".".join(str(p) for p in first.get("loc", ()) if p != "body")
+    message = first.get("msg", "Invalid request")
+    return JSONResponse({"detail": f"{where}: {message}" if where else message}, status_code=422)
+
+
+def get_gamedata(request: Request) -> GameData:
+    data = getattr(request.app.state, "gamedata", None)
+    if data is None:
+        raise HTTPException(status_code=503, detail="Game data isn't loaded yet.")
+    return data
+
+
+class Resources(BaseModel):
+    gold: int = Field(0, ge=0, le=MAX_RESOURCE)
+    elixir: int = Field(0, ge=0, le=MAX_RESOURCE)
+    dark_elixir: int = Field(0, ge=0, le=MAX_RESOURCE)
+
+
+class PlanRequest(BaseModel):
+    export: dict
+    builders: int = Field(5, ge=1, le=7)
+    play_minutes_per_day: int = Field(60, ge=0, le=1440)
+    checkins_per_day: int = Field(3, ge=1, le=24)
+    goal: Literal["max_town_hall", "heroes_first"] = "max_town_hall"
+    resources: Resources = Resources()
+
+
+def _at(timestamp: int, seconds: int) -> str:
+    return (datetime.fromtimestamp(timestamp, tz=timezone.utc) + timedelta(seconds=seconds)).isoformat()
+
+
+@app.get("/", include_in_schema=False)
+def page() -> FileResponse:
+    return FileResponse(STATIC / "index.html")
+
+
+@app.post("/api/plan")
+def plan(req: PlanRequest, data: GameData = Depends(get_gamedata)) -> dict:
+    try:
+        village = parse_export(req.export)
+    except ExportError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    result = make_plan(village, data, Settings(
+        builders=req.builders,
+        checkins_per_day=req.checkins_per_day,
+        play_minutes_per_day=req.play_minutes_per_day,
+        goal=req.goal,
+        resources=req.resources.model_dump(),
+    ))
+    steps = sorted(result.steps, key=lambda s: (s.start_s, s.builder))
+    ts = village.timestamp
+    return {
+        "finish_at": _at(ts, result.finish_s) if result.finish_s else None,
+        "days": round(result.finish_s / 86400, 1),
+        "unfinished": result.unfinished,
+        "unknown_items": result.unknown_items,
+        "data_loaded_at": data.loaded_at,
+        "steps": [
+            {
+                "builder": s.builder,
+                "name": s.name,
+                "from_level": s.from_level,
+                "to_level": s.to_level,
+                "start_at": _at(ts, s.start_s),
+                "end_at": _at(ts, s.end_s),
+                "cost": s.cost,
+                "resource": s.resource,
+            }
+            for s in steps
+        ],
+    }

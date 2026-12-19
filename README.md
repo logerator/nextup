@@ -1,0 +1,57 @@
+# NextUp
+
+An upgrade planner for Clash of Clans. Paste the village export from the game, say how many builders you have, how long you play each day and what you're aiming for, and NextUp builds a builder-by-builder plan with a finish date.
+
+Built with Python, FastAPI and PostgreSQL.
+
+## How it works
+
+1. **Your village** comes from the game's own export (Settings → More Settings → export village data). It lists every building's level and the upgrades in progress.
+2. **The game data** (upgrade costs, times, Town Hall limits) is loaded into PostgreSQL from the community-maintained [clash-of-clans-data](https://github.com/chiefpansancolt/clash-of-clans-data) repo (MIT licence).
+3. **The planner** simulates your builders. At each check-in, every free builder starts the most important upgrade you can afford. Loot builds up through the day from your play time. Upgrades already running keep their builders until they finish.
+
+NextUp doesn't use Supercell's API. The API doesn't return building levels, and its keys are tied to a single IP address, which doesn't suit a small public site. Reading the export only ever sees what the player pastes, and that export isn't stored.
+
+## Run it locally
+
+You need Python 3.12+ and PostgreSQL.
+
+```bash
+python -m venv .venv
+.venv/Scripts/python -m pip install -e ".[dev]"        # on macOS/Linux: .venv/bin/python
+
+# point at your database (example)
+export DATABASE_URL="postgresql+psycopg://postgres:YOURPASSWORD@localhost:5432/nextup"
+
+.venv/Scripts/python -m alembic upgrade head            # create the tables
+
+git clone --depth 1 https://github.com/chiefpansancolt/clash-of-clans-data ../coc-data
+.venv/Scripts/python -m nextup.loader --source ../coc-data/data/home --commit $(git -C ../coc-data rev-parse --short HEAD)
+
+.venv/Scripts/python -m uvicorn nextup.api:app --reload  # then open http://127.0.0.1:8000
+```
+
+Rerun the loader after a game update to refresh the data. Each load replaces the old data in one transaction.
+
+## Tests
+
+```bash
+.venv/Scripts/python -m pytest -q
+```
+
+Tests marked `db` need `DATABASE_URL` and skip without it.
+
+## Deploying
+
+- Run the loader as a role that owns the tables. Run the app as a separate role with `SELECT` only:
+  ```sql
+  CREATE ROLE nextup_app LOGIN PASSWORD '...';
+  GRANT SELECT ON ALL TABLES IN SCHEMA public TO nextup_app;
+  ```
+- Connect over TLS (`?sslmode=require` on the database URL) and keep `DATABASE_URL` in the host's secret settings, never in the repo.
+
+## Limits of this version
+
+- Loot per hour is a rough estimate (`data/loot_rates.csv`).
+- Building merges at Town Hall 16 and above aren't modelled yet, so plans for those accounts include extra buildings.
+- Walls, the laboratory, pets, hero equipment and the Builder Base are out of scope for now.
