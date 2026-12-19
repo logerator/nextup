@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -117,3 +118,38 @@ def test_chunked_small_body_still_works(client):
     r = client.post("/api/plan", content=iter([payload[:100], payload[100:]]),
                     headers={"content-type": "application/json"})
     assert r.status_code == 200
+
+
+def with_builders(huts, bob_level=None):
+    export = dict(FIXTURE, buildings=FIXTURE["buildings"] + [{"data": 1000015, "lvl": 6, "cnt": huts}])
+    if bob_level is not None:
+        export["buildings2"] = [{"data": 1000065, "lvl": bob_level, "cnt": 1}]
+    return export
+
+
+def test_builders_come_from_the_export_when_not_given(client):
+    b = body(export=with_builders(5, bob_level=5))
+    del b["builders"]
+    assert client.post("/api/plan", json=b).json()["builders"] == 6
+
+
+def test_given_builders_override_the_export(client):
+    assert client.post("/api/plan", json=body(export=with_builders(5, 5), builders=3)).json()["builders"] == 3
+
+
+def test_builders_default_to_five_without_huts_in_the_export(client):
+    b = body()
+    del b["builders"]
+    assert client.post("/api/plan", json=b).json()["builders"] == 5
+
+
+def test_gold_pass_makes_upgrades_cheaper_and_faster(client):
+    plain = client.post("/api/plan", json=body()).json()
+    boosted = client.post("/api/plan", json=body(gold_pass=True)).json()
+    first = lambda out: out["steps"][0]  # noqa: E731
+    span = lambda st: datetime.fromisoformat(st["end_at"]) - datetime.fromisoformat(st["start_at"])  # noqa: E731
+    assert span(first(boosted)) * 100 == span(first(plain)) * 80  # starts on December 19th: 20% off
+
+
+def test_gold_pass_must_be_a_boolean(client):
+    assert client.post("/api/plan", json=body(gold_pass="sometimes")).status_code == 422

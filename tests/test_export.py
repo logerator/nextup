@@ -64,3 +64,16 @@ def test_rejects_out_of_range_timestamp(ts):
     raw = dict(json.loads(FIXTURE), timestamp=ts)
     with pytest.raises(ExportError):
         parse_export(raw)
+
+
+TH = {"data": 1000001, "lvl": 10}
+
+
+@pytest.mark.parametrize("buildings, builder_base, expected", [
+    ([TH, {"data": 1000015, "lvl": 6, "cnt": 5}], [{"data": 1000065, "lvl": 5, "cnt": 1}], 6),  # maxed B.O.B Control adds one
+    ([TH, {"data": 1000015, "lvl": 6, "cnt": 5}], [{"data": 1000065, "lvl": 4, "cnt": 1}], 5),  # not maxed yet
+    ([TH, {"data": 1000015, "lvl": 6, "cnt": 4}, {"data": 1000015, "lvl": 6, "timer": 60}], [], 5),  # hut mid-upgrade
+    ([TH], [], None),  # no huts in the export: unknown
+])
+def test_counts_builders(buildings, builder_base, expected):
+    assert parse_export({"buildings": buildings, "buildings2": builder_base}).builders == expected

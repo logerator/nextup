@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
 from nextup.export import TOWN_HALL_ID, Village
 from nextup.gamedata import GameData, Item, Level, max_level
@@ -24,6 +25,7 @@ class Settings:
     play_minutes_per_day: int
     goal: str  # max_town_hall or heroes_first
     resources: dict[str, int]
+    gold_pass: bool = False
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,20 @@ class Plan:
     unknown_items: int
 
 
+GOLD_PASS_MAX = 20
+
+
+def gold_pass_discount(unix_ts: int) -> int:
+    """Percent off upgrade cost and time with the Gold Pass. Seasons start on the 1st (UTC), and the
+    builder boost grows as the pass is levelled: 10% in week one, 15% in week two, then 20%."""
+    day = datetime.fromtimestamp(unix_ts, tz=timezone.utc).day
+    return 10 if day <= 7 else 15 if day <= 14 else GOLD_PASS_MAX
+
+
+def _less(amount: int, percent: int) -> int:
+    return amount * (100 - percent) // 100
+
+
 @dataclass
 class _Instance:
     item: Item
@@ -55,6 +71,9 @@ class _Instance:
     ready_at: int
     cap: int
     pending: list[Level] = field(default_factory=list)
+
+    def work_left(self) -> int:
+        return sum(lv.seconds for lv in self.pending)
 
 
 def _hero_hall_now(instances: list[_Instance], t: int) -> int:
@@ -125,10 +144,14 @@ def make_plan(village: Village, data: GameData, settings: Settings) -> Plan:
     def balance(r: str, t: int) -> int:
         return start_balance[r] + income[r] * t // (60 * DAY) - spent[r]
 
+    def discount(t: int) -> int:
+        return gold_pass_discount(village.timestamp + t) if settings.gold_pass else 0
+
+    # Longest chain first: the copy with the most upgrade time still ahead of it holds up the finish,
+    # so it should never wait behind short jobs (a hero's long chain is the usual case).
     def key(inst: _Instance) -> tuple:
-        step = inst.pending[0]
         group = 0 if (settings.goal != "heroes_first" or inst.item.track == "hero") else 1
-        return (group, step.level, -step.seconds, inst.item.data_id, inst.index)
+        return (group, -inst.work_left(), inst.item.data_id, inst.index)
 
     interval = DAY // settings.checkins_per_day
     horizon = MAX_DAYS * DAY
@@ -137,6 +160,7 @@ def make_plan(village: Village, data: GameData, settings: Settings) -> Plan:
     while t <= horizon and any(i.pending for i in instances):
         started = False
         hero_hall_now = _hero_hall_now(hero_halls, t)
+        off = discount(t)
         for b in range(settings.builders):
             if free_at[b] > t:
                 continue
@@ -148,12 +172,13 @@ def make_plan(village: Village, data: GameData, settings: Settings) -> Plan:
             ]
             for inst in sorted(ready, key=key):
                 step = inst.pending[0]
-                if balance(step.resource, t) < step.cost:
+                cost = _less(step.cost, off)
+                if balance(step.resource, t) < cost:
                     continue
-                spent[step.resource] += step.cost
-                end = t + step.seconds
+                spent[step.resource] += cost
+                end = t + _less(step.seconds, off)
                 steps.append(Step(b + 1, inst.item.data_id, inst.item.name, inst.level, step.level,
-                                  t, end, step.cost, step.resource))
+                                  t, end, cost, step.resource))
                 inst.level, inst.ready_at = step.level, end
                 inst.pending.pop(0)
                 free_at[b] = end
@@ -171,7 +196,10 @@ def make_plan(village: Village, data: GameData, settings: Settings) -> Plan:
                         step = inst.pending[0]
                         rate = income[step.resource]
                         if rate > 0:
-                            owed = step.cost - start_balance[step.resource] + spent[step.resource]
+                            # The biggest discount gives the earliest moment it could be affordable;
+                            # jumping any further could skip past it.
+                            cheapest = _less(step.cost, GOLD_PASS_MAX if settings.gold_pass else 0)
+                            owed = cheapest - start_balance[step.resource] + spent[step.resource]
                             events.append(-(-owed * 60 * DAY // rate))
             if not events:
                 break  # nothing will ever change: what's left can't be afforded

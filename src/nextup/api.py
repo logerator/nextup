@@ -92,6 +92,9 @@ def get_gamedata(request: Request) -> GameData:
     return data
 
 
+DEFAULT_BUILDERS = 5
+
+
 class Resources(BaseModel):
     gold: int = Field(0, ge=0, le=MAX_RESOURCE)
     elixir: int = Field(0, ge=0, le=MAX_RESOURCE)
@@ -100,11 +103,12 @@ class Resources(BaseModel):
 
 class PlanRequest(BaseModel):
     export: dict
-    builders: int = Field(5, ge=1, le=7)
+    builders: int | None = Field(None, ge=1, le=7)  # None: count them from the export
     play_minutes_per_day: int = Field(60, ge=0, le=1440)
     checkins_per_day: int = Field(3, ge=1, le=24)
     goal: Literal["max_town_hall", "heroes_first"] = "max_town_hall"
     resources: Resources = Resources()
+    gold_pass: bool = False
 
 
 def _at(timestamp: int, seconds: int) -> str:
@@ -123,18 +127,21 @@ def plan(req: PlanRequest, data: GameData = Depends(get_gamedata)) -> dict:
     except ExportError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
 
+    builders = req.builders or min(max(village.builders or DEFAULT_BUILDERS, 1), 7)
     result = make_plan(village, data, Settings(
-        builders=req.builders,
+        builders=builders,
         checkins_per_day=req.checkins_per_day,
         play_minutes_per_day=req.play_minutes_per_day,
         goal=req.goal,
         resources=req.resources.model_dump(),
+        gold_pass=req.gold_pass,
     ))
     steps = sorted(result.steps, key=lambda s: (s.start_s, s.builder))
     ts = village.timestamp
     return {
         "finish_at": _at(ts, result.finish_s) if result.finish_s else None,
         "days": round(result.finish_s / 86400, 1),
+        "builders": builders,
         "unfinished": result.unfinished,
         "unknown_items": result.unknown_items,
         "data_loaded_at": data.loaded_at,

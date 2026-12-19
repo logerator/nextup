@@ -21,7 +21,7 @@
       <textarea id="export" name="export" rows="7" required spellcheck="false" placeholder='{"tag":"#...","timestamp":...}'></textarea>
 
       <div class="grid">
-        <label>Builders <input type="number" name="builders" min="1" max="7" value="5" required></label>
+        <label>Builders <input type="number" name="builders" min="1" max="7" placeholder="From your export"></label>
         <label>Play minutes per day <input type="number" name="play_minutes_per_day" min="0" max="1440" value="60" required></label>
         <label>Check-ins per day <input type="number" name="checkins_per_day" min="1" max="24" value="3" required></label>
         <label>Goal
@@ -33,6 +33,9 @@
         <label>Gold now <input type="number" name="gold" min="0" value="0"></label>
         <label>Elixir now <input type="number" name="elixir" min="0" value="0"></label>
         <label>Dark elixir now <input type="number" name="dark_elixir" min="0" value="0"></label>
+        <label class="check"><input type="checkbox" name="gold_pass"> I buy the Gold Pass
+          <span class="hint">10% off upgrade cost and time in a season's first week, 15% in the second, 20% after.</span>
+        </label>
       </div>
 
       <button type="submit">Make my plan</button>

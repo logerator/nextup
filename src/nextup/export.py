@@ -6,6 +6,9 @@ import json
 from dataclasses import dataclass
 
 TOWN_HALL_ID = 1000001
+BUILDERS_HUT_ID = 1000015
+BOB_CONTROL_ID = 1000065  # on the Builder Base: fully upgraded, B.O.B works in the home village too
+BOB_CONTROL_MAX = 5
 SECTIONS = ("buildings", "traps", "heroes")
 MAX_COUNT = 1000  # walls go up to a few hundred; anything above this isn't a real export
 MAX_TIMER = 3650 * 86400  # ten years
@@ -38,6 +41,7 @@ class Village:
     town_hall: int
     owned: tuple[Owned, ...]
     in_progress: tuple[InProgress, ...]
+    builders: int | None = None  # None when the export has no Builder's Huts
 
 
 def _as_dict(raw: str | bytes | dict) -> dict:
@@ -85,6 +89,7 @@ def parse_export(raw: str | bytes | dict) -> Village:
             else:
                 owned.append(Owned(data_id, level, count if count is not None else 1))
 
+    builders = _count_builders(data)
     if town_hall is None:
         raise ExportError("No Town Hall found in that export. Paste the whole export from the game's settings.")
 
@@ -98,4 +103,23 @@ def parse_export(raw: str | bytes | dict) -> Village:
         town_hall=town_hall,
         owned=tuple(owned),
         in_progress=tuple(in_progress),
+        builders=builders,
     )
+
+
+def _entries(data: dict, section: str) -> list[dict]:
+    entries = data.get(section)
+    return [e for e in entries if isinstance(e, dict)] if isinstance(entries, list) else []
+
+
+def _count_builders(data: dict) -> int | None:
+    huts = 0
+    for e in _entries(data, "buildings"):
+        if _int(e.get("data")) == BUILDERS_HUT_ID:
+            count = _int(e.get("cnt"))
+            huts += count if count is not None and _int(e.get("timer")) is None else 1
+    if not huts:
+        return None
+    bob = any(_int(e.get("data")) == BOB_CONTROL_ID and (_int(e.get("lvl")) or 0) >= BOB_CONTROL_MAX
+              for e in _entries(data, "buildings2"))
+    return huts + bob

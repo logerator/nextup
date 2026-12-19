@@ -53,5 +53,7 @@ Tests marked `db` need `DATABASE_URL` and skip without it. They reset that datab
 ## Limits of this version
 
 - Loot per hour is a rough estimate (`data/loot_rates.csv`).
+- The Gold Pass discount assumes seasons start on the 1st (UTC) and the pass is levelled to 10% off in week one, 15% in week two and 20% after. It applies when an upgrade starts, and upgrades already running aren't changed.
+- Builders are counted from the export: the Builder's Huts, plus B.O.B once B.O.B Control is fully upgraded. The goblin builder isn't counted.
 - Building merges at Town Hall 16 and above are modelled by count only: merged-away buildings aren't rebuilt, but a merged building can be planned before the two it's made from are maxed.
 - Walls, the laboratory, pets, hero equipment and the Builder Base are out of scope for now.

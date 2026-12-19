@@ -26,7 +26,7 @@
       : 'Nothing left to upgrade for this goal.';
     if (plan.unfinished) summary.textContent += ` ${plan.unfinished} upgrades couldn't be fitted in within 10 years: try more play time.`;
 
-    const notes = [`Game data from ${fmtDate(plan.data_loaded_at)}.`,
+    const notes = [`Planned for ${plan.builders} builders.`, `Game data from ${fmtDate(plan.data_loaded_at)}.`,
       'Loot per hour is a rough estimate.'];
     if (plan.unknown_items) notes.push(`${plan.unknown_items} items in your export aren't in the game data yet and were skipped.`);
     document.getElementById('notes').textContent = notes.join(' ');
@@ -81,11 +81,12 @@
     const num = name => Number(f.get(name) || 0);
     const payload = {
       export: exported,
-      builders: num('builders'),
+      builders: f.get('builders') ? num('builders') : null,
       play_minutes_per_day: num('play_minutes_per_day'),
       checkins_per_day: num('checkins_per_day'),
       goal: f.get('goal'),
       resources: { gold: num('gold'), elixir: num('elixir'), dark_elixir: num('dark_elixir') },
+      gold_pass: f.get('gold_pass') === 'on',
     };
     button.disabled = true;
     button.textContent = 'Planning…';

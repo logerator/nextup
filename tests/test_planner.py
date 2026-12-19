@@ -1,6 +1,8 @@
+import pytest
+
 from nextup.export import InProgress, Owned, Village
 from nextup.gamedata import GameData, Item, Level
-from nextup.planner import MAX_DAYS, Settings, make_plan
+from nextup.planner import MAX_DAYS, Settings, gold_pass_discount, make_plan
 
 TH_ID = 1000001
 A, B, H, HH = 1, 2, 3, 4
@@ -20,12 +22,12 @@ def data(*items, loot=None):
     return GameData({i.data_id: i for i in items}, loot or {}, "2026-12-19T00:00:00+00:00")
 
 
-def village(th, owned, in_progress=()):
-    return Village("#TEST0001", 1797663348, th, (Owned(TH_ID, th, 1), *owned), tuple(in_progress))
+def village(th, owned, in_progress=(), timestamp=1797663348):  # 2026-12-19 06:55:48 UTC
+    return Village("#TEST0001", timestamp, th, (Owned(TH_ID, th, 1), *owned), tuple(in_progress))
 
 
-def settings(builders=1, checkins=24, play=0, goal="max_town_hall", gold=0, elixir=0, dark=0):
-    return Settings(builders, checkins, play, goal, {"gold": gold, "elixir": elixir, "dark_elixir": dark})
+def settings(builders=1, checkins=24, play=0, goal="max_town_hall", gold=0, elixir=0, dark=0, gold_pass=False):
+    return Settings(builders, checkins, play, goal, {"gold": gold, "elixir": elixir, "dark_elixir": dark}, gold_pass)
 
 
 THREE_FREE = levels((0, 100, 1, None), (0, 100, 1, None), (0, 100, 1, None))
@@ -198,3 +200,57 @@ def test_unmerged_owned_copies_are_still_maxed_before_merging():
     plan = make_plan(village(16, [Owned(A, 2, 5)]), data(item(A, THREE_FREE, {16: 7}, after_merges={16: 3})),
                      settings())
     assert [(s.from_level, s.to_level) for s in plan.steps] == [(2, 3)] * 5
+
+
+def test_longest_remaining_chain_starts_first():
+    # A has three quick levels from 0, B one long level: B holds up the finish, so it goes first.
+    a = item(A, THREE_FREE, {5: 1})
+    b = item(B, levels((0, 100, 1, None), (0, 1000, 1, None)), {5: 1})
+    plan = make_plan(village(5, [Owned(B, 1, 1)]), data(a, b), settings(builders=1, checkins=24))
+    assert plan.steps[0].data_id == B
+
+
+def test_long_hero_chain_is_not_left_until_buildings_are_done():
+    building = item(A, levels(*[(0, 3600, 1, None)] * 6), {5: 2})
+    hero = item(H, levels(*[(0, 7200, None, None)] * 6, resource="dark_elixir"), track="hero")
+    plan = make_plan(village(5, [Owned(H, 1, 1)]), data(building, hero), settings(builders=2, checkins=24))
+    assert plan.steps[0].data_id == H
+
+
+DAY1 = 1796083200  # 2026-12-01 00:00:00 UTC
+
+
+@pytest.mark.parametrize("day, percent", [(1, 10), (7, 10), (8, 15), (14, 15), (15, 20), (31, 20)])
+def test_gold_pass_discount_grows_through_the_season(day, percent):
+    assert gold_pass_discount(DAY1 + (day - 1) * 86400 + 3600) == percent
+
+
+def test_gold_pass_discount_resets_on_the_first():
+    assert gold_pass_discount(DAY1 - 1) == 20 and gold_pass_discount(DAY1 + 31 * 86400) == 10  # Nov 30, Jan 1
+
+
+def test_gold_pass_cuts_cost_and_time_when_the_upgrade_starts():
+    lv = levels((0, 100, 1, None), (1000, 1000, 1, None))
+    plan = make_plan(village(5, [Owned(A, 1, 1)]), data(item(A, lv, {5: 1})), settings(gold=1000, gold_pass=True))
+    step = plan.steps[0]  # starts on December 19th: 20% off
+    assert (step.cost, step.end_s - step.start_s) == (800, 800)
+
+
+def test_gold_pass_early_in_the_season_gives_less():
+    lv = levels((0, 100, 1, None), (1000, 1000, 1, None))
+    plan = make_plan(village(5, [Owned(A, 1, 1)], timestamp=DAY1), data(item(A, lv, {5: 1})),
+                     settings(gold=1000, gold_pass=True))
+    assert (plan.steps[0].cost, plan.steps[0].end_s) == (900, 900)
+
+
+def test_without_gold_pass_nothing_is_discounted():
+    lv = levels((0, 100, 1, None), (1000, 1000, 1, None))
+    plan = make_plan(village(5, [Owned(A, 1, 1)]), data(item(A, lv, {5: 1})), settings(gold=1000))
+    assert (plan.steps[0].cost, plan.steps[0].end_s) == (1000, 1000)
+
+
+def test_gold_pass_discount_counts_towards_affordability():
+    # 800 gold is enough with 20% off.
+    lv = levels((0, 100, 1, None), (1000, 1000, 1, None))
+    plan = make_plan(village(5, [Owned(A, 1, 1)]), data(item(A, lv, {5: 1})), settings(gold=800, gold_pass=True))
+    assert plan.steps[0].start_s == 0 and plan.unfinished == 0
