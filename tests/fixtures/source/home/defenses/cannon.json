@@ -89,6 +89,19 @@
    },
    "townHallRequired": 2,
    "xpGained": 10
+  },
+  {
+   "level": 1,
+   "supercharge": true,
+   "buildCost": 2500000,
+   "buildCostResource": "Gold",
+   "buildTime": {
+    "days": 1,
+    "hours": 2,
+    "minutes": 0,
+    "seconds": 0
+   },
+   "townHallRequired": 18
   }
  ]
 }

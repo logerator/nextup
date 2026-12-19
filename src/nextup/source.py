@@ -21,6 +21,8 @@ def time_to_seconds(t: dict) -> int:
 
 
 def _level(raw: dict) -> Level | None:
+    if raw.get("supercharge"):
+        return None  # post-max supercharge levels are a separate system, out of scope for now
     cost = raw.get("buildCost", raw.get("upgradeCost"))
     resource = RESOURCE.get(raw.get("buildCostResource", raw.get("upgradeCostResource")))
     time = raw.get("buildTime", raw.get("upgradeTime"))

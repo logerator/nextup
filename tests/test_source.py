@@ -33,7 +33,7 @@ def test_normalises_hero_fields():
     assert q.levels[0].hero_hall_required == raw_queen["levels"][0]["heroHallLevelRequired"]
 
 
-def test_skips_levels_in_other_resources():
+def test_skips_other_resources_and_supercharge_levels():
     assert [l.level for l in by_slug("cannon").levels] == [1, 2, 3]
     assert all(l.resource in {"gold", "elixir", "dark_elixir"} for i in read_source(SRC) for l in i.levels)
 

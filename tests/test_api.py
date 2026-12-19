@@ -27,7 +27,8 @@ GAMEDATA = GameData(
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)  # these tests use the override, not the database
     app.dependency_overrides[get_gamedata] = lambda: GAMEDATA
     with TestClient(app) as c:
         yield c
@@ -87,6 +88,7 @@ def test_response_never_contains_tag(client):
     assert "#TEST0001" not in client.post("/api/plan", json=body(builders=0)).text
 
 
-def test_without_game_data_answers_503():
+def test_without_game_data_answers_503(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     with TestClient(app) as c:
         assert c.post("/api/plan", json=body()).status_code == 503
