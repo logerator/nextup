@@ -1,0 +1,94 @@
+{
+ "id": "cannon",
+ "dataId": 1000008,
+ "name": "Cannon",
+ "base": "home",
+ "category": "defense",
+ "size": "3x3",
+ "targetType": "ground",
+ "gearUp": {
+  "cost": 1000000,
+  "costResource": "Gold",
+  "time": {
+   "days": 2,
+   "hours": 0,
+   "minutes": 0,
+   "seconds": 0
+  },
+  "requiresLevel": 7,
+  "requiresBuilderBuilding": "Double Cannon",
+  "requiresBuilderBuildingLevel": 4
+ },
+ "availablePerTownHall": [
+  {
+   "townHallLevel": 1,
+   "count": 2
+  },
+  {
+   "townHallLevel": 2,
+   "count": 2
+  },
+  {
+   "townHallLevel": 3,
+   "count": 2
+  }
+ ],
+ "levels": [
+  {
+   "level": 1,
+   "hitpoints": 300,
+   "buildCost": 250,
+   "buildCostResource": "Gold",
+   "buildTime": {
+    "days": 0,
+    "hours": 0,
+    "minutes": 0,
+    "seconds": 5
+   },
+   "townHallRequired": 1,
+   "xpGained": 2
+  },
+  {
+   "level": 2,
+   "hitpoints": 360,
+   "buildCost": 1000,
+   "buildCostResource": "Gold",
+   "buildTime": {
+    "days": 0,
+    "hours": 0,
+    "minutes": 0,
+    "seconds": 30
+   },
+   "townHallRequired": 1,
+   "xpGained": 5
+  },
+  {
+   "level": 3,
+   "hitpoints": 420,
+   "buildCost": 4000,
+   "buildCostResource": "Gold",
+   "buildTime": {
+    "days": 0,
+    "hours": 0,
+    "minutes": 2,
+    "seconds": 0
+   },
+   "townHallRequired": 2,
+   "xpGained": 10
+  },
+  {
+   "level": 4,
+   "hitpoints": 420,
+   "buildCost": 4000,
+   "buildCostResource": "Gems",
+   "buildTime": {
+    "days": 0,
+    "hours": 0,
+    "minutes": 2,
+    "seconds": 0
+   },
+   "townHallRequired": 2,
+   "xpGained": 10
+  }
+ ]
+}

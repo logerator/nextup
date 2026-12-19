@@ -1,0 +1,64 @@
+{
+ "id": "archer-queen",
+ "dataId": 28000001,
+ "name": "Archer Queen",
+ "base": "home",
+ "category": "hero",
+ "preferredTarget": "None",
+ "attackType": "Ranged (Ground & Air)",
+ "movementSpeed": 24,
+ "attackSpeed": 0.75,
+ "range": 5,
+ "searchRadius": 10,
+ "specialAbility": "Royal Cloak",
+ "levels": [
+  {
+   "level": 1,
+   "damagePerSecond": 136,
+   "damagePerHit": 102,
+   "hitpoints": 580,
+   "healthRecovery": 115,
+   "heroHallLevelRequired": 2,
+   "upgradeCost": 0,
+   "upgradeCostResource": "Dark Elixir",
+   "upgradeTime": {
+    "days": 0,
+    "hours": 0,
+    "minutes": 0,
+    "seconds": 0
+   }
+  },
+  {
+   "level": 2,
+   "damagePerSecond": 139,
+   "damagePerHit": 104.25,
+   "hitpoints": 592,
+   "healthRecovery": 115,
+   "heroHallLevelRequired": 2,
+   "upgradeCost": 5000,
+   "upgradeCostResource": "Dark Elixir",
+   "upgradeTime": {
+    "days": 0,
+    "hours": 2,
+    "minutes": 0,
+    "seconds": 0
+   }
+  },
+  {
+   "level": 3,
+   "damagePerSecond": 143,
+   "damagePerHit": 107.25,
+   "hitpoints": 604,
+   "healthRecovery": 115,
+   "heroHallLevelRequired": 2,
+   "upgradeCost": 5500,
+   "upgradeCostResource": "Dark Elixir",
+   "upgradeTime": {
+    "days": 0,
+    "hours": 4,
+    "minutes": 0,
+    "seconds": 0
+   }
+  }
+ ]
+}

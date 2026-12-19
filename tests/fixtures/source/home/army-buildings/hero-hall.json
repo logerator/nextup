@@ -1,0 +1,84 @@
+{
+ "id": "hero-hall",
+ "dataId": 1000071,
+ "name": "Hero Hall",
+ "base": "home",
+ "category": "army",
+ "size": "4x4",
+ "levels": [
+  {
+   "level": 1,
+   "unlockedHero": "Barbarian King",
+   "heroSlots": 1,
+   "heroLevelCaps": {
+    "barbarianKing": 10
+   },
+   "hitpoints": 2000,
+   "buildCost": 800000,
+   "buildCostResource": "Elixir",
+   "buildTime": {
+    "days": 1,
+    "hours": 0,
+    "minutes": 0,
+    "seconds": 0
+   },
+   "xpGained": 293,
+   "townHallRequired": 7
+  },
+  {
+   "level": 2,
+   "unlockedHero": "Archer Queen",
+   "heroSlots": 1,
+   "heroLevelCaps": {
+    "barbarianKing": 20,
+    "archerQueen": 10
+   },
+   "hitpoints": 2400,
+   "buildCost": 1600000,
+   "buildCostResource": "Elixir",
+   "buildTime": {
+    "days": 2,
+    "hours": 0,
+    "minutes": 0,
+    "seconds": 0
+   },
+   "xpGained": 415,
+   "townHallRequired": 8
+  },
+  {
+   "level": 3,
+   "unlockedHero": "Minion Prince",
+   "heroSlots": 2,
+   "heroLevelCaps": {
+    "barbarianKing": 30,
+    "archerQueen": 30,
+    "minionPrince": 10
+   },
+   "hitpoints": 2800,
+   "buildCost": 2300000,
+   "buildCostResource": "Elixir",
+   "buildTime": {
+    "days": 3,
+    "hours": 0,
+    "minutes": 0,
+    "seconds": 0
+   },
+   "xpGained": 509,
+   "townHallRequired": 9
+  }
+ ],
+ "availablePerTownHall": [
+  {
+   "townHallLevel": 1,
+   "count": 0
+  },
+  {
+   "townHallLevel": 2,
+   "count": 0
+  },
+  {
+   "townHallLevel": 3,
+   "count": 0
+  }
+ ]
+}

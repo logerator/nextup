@@ -1,0 +1,73 @@
+{
+ "id": "logger",
+ "dataId": 107000008,
+ "name": "Logger",
+ "base": "home",
+ "category": "guardian",
+ "size": "N/A",
+ "guardianType": "logger",
+ "targetType": "both",
+ "mode": {
+  "attackSpeed": 2.5,
+  "damageType": "splash",
+  "range": 7,
+  "movementSpeed": 8,
+  "searchRadius": 14,
+  "triggerRadius": 15,
+  "pushbackRange": 1
+ },
+ "specialAbility": "Rolling Log",
+ "availablePerTownHall": [
+  {
+   "townHallLevel": 18,
+   "count": 1
+  }
+ ],
+ "levels": [
+  {
+   "level": 1,
+   "hitpoints": 8000,
+   "buildCost": 0,
+   "buildCostResource": "Elixir",
+   "buildTime": {
+    "days": 0,
+    "hours": 0,
+    "minutes": 0,
+    "seconds": 0
+   },
+   "xpGained": 0,
+   "townHallRequired": 18,
+   "postHitTileRange": 7
+  },
+  {
+   "level": 2,
+   "hitpoints": 9000,
+   "buildCost": 18000000,
+   "buildCostResource": "Elixir",
+   "buildTime": {
+    "days": 7,
+    "hours": 0,
+    "minutes": 0,
+    "seconds": 0
+   },
+   "xpGained": 777,
+   "townHallRequired": 18,
+   "postHitTileRange": 7
+  },
+  {
+   "level": 3,
+   "hitpoints": 10000,
+   "buildCost": 22000000,
+   "buildCostResource": "Elixir",
+   "buildTime": {
+    "days": 9,
+    "hours": 0,
+    "minutes": 0,
+    "seconds": 0
+   },
+   "xpGained": 881,
+   "townHallRequired": 18,
+   "postHitTileRange": 7
+  }
+ ]
+}
