@@ -62,15 +62,6 @@ def test_in_progress_upgrade_holds_a_builder_until_done():
     assert plan.finish_s == 7300
 
 
-def test_more_in_progress_than_builders():
-    lv = levels((0, 100, 1, None), (0, 100, 1, None))
-    v = village(5, [Owned(A, 1, 1), Owned(A, 1, 1), Owned(A, 1, 1)],
-                [InProgress(A, 1, 5000), InProgress(A, 1, 9000)])
-    plan = make_plan(v, data(item(A, lv, {5: 3})), settings())
-    assert spans(plan) == [(A, 1, 2, 1, 7200, 7300)]
-    assert plan.finish_s == 9000  # the second timer still runs to the end
-
-
 def test_missing_instances_are_built_from_level_0():
     lv = levels((0, 100, 1, None))
     plan = make_plan(village(5, [Owned(A, 1, 1)]), data(item(A, lv, {5: 2})), settings())
@@ -138,3 +129,53 @@ def test_zero_income_still_waits_for_hero_hall_to_finish():
     v = village(5, [Owned(H, 1, 1), Owned(HH, 1, 1)], [InProgress(HH, 1, 5000)])
     plan = make_plan(v, data(hero, hero_hall), settings(builders=2))
     assert spans(plan) == [(H, 1, 2, 1, 7200, 7300)] and plan.unfinished == 0
+
+
+# --- final-review fixes ---
+
+def test_huge_count_is_clamped_to_town_hall_limit():
+    import time
+    t0 = time.perf_counter()
+    plan = make_plan(village(5, [Owned(A, 1, 1_000_000)]), data(item(A, THREE_FREE, {5: 2})), settings(builders=2))
+    assert time.perf_counter() - t0 < 1
+    assert len(plan.steps) == 4  # 2 allowed instances x 2 steps
+
+
+def test_builders_held_by_the_longest_timers():
+    lv = levels((0, 100, 1, None), (0, 100, 1, None))
+    v = village(5, [Owned(A, 1, 1), Owned(A, 1, 1), Owned(A, 1, 1)],
+                [InProgress(A, 1, 5000), InProgress(A, 1, 9000)])
+    plan = make_plan(v, data(item(A, lv, {5: 3})), settings())
+    assert spans(plan) == [(A, 1, 2, 1, 10800, 10900)]  # first check-in after both running upgrades end
+
+
+def test_zero_second_timer_still_takes_a_builder_slot():
+    lv = levels((0, 100, 1, None), (0, 100, 1, None))
+    v = village(5, [Owned(A, 1, 1), Owned(A, 1, 1), Owned(A, 1, 1)],
+                [InProgress(A, 1, 0), InProgress(A, 1, 5000)])
+    plan = make_plan(v, data(item(A, lv, {5: 3})), settings(builders=2))
+    assert spans(plan) == [(A, 1, 2, 2, 0, 100)]  # builder 1 holds the 5000 s timer, builder 2 is free once the 0 s one ends
+
+
+def test_town_hall_and_unknown_upgrades_hold_builders():
+    v = village(5, [Owned(A, 1, 1), Owned(999, 1, 1)], [InProgress(TH_ID, 5, 50000), InProgress(999, 1, 60000)])
+    plan = make_plan(v, data(item(A, THREE_FREE, {5: 1})), settings(builders=2))
+    assert plan.steps[0].start_s == 50400  # first check-in after the Town Hall frees a builder
+    assert plan.finish_s >= 60000
+
+
+def test_tiny_income_finishes_fast():
+    import time
+    lv = levels((0, 100, 1, None), (10**9, 100, 1, None), (10**9, 100, 1, None))
+    loot = {5: {"gold": 1, "elixir": 0, "dark_elixir": 0}}
+    t0 = time.perf_counter()
+    plan = make_plan(village(5, [Owned(A, 1, 40)]), data(item(A, lv, {5: 40}), loot=loot), settings(builders=5, play=1))
+    assert time.perf_counter() - t0 < 1
+    assert plan.unfinished == 80
+
+
+def test_income_jump_starts_on_the_first_affordable_checkin():
+    lv = levels((0, 100, 1, None), (2500, 100, 1, None))
+    loot = {5: {"gold": 1000, "elixir": 0, "dark_elixir": 0}}  # 60 min/day -> 1000 gold a day
+    plan = make_plan(village(5, [Owned(A, 1, 1)]), data(item(A, lv, {5: 1}), loot=loot), settings(checkins=24, play=60))
+    assert plan.steps[0].start_s == 216000  # 2.5 days, exactly on a check-in

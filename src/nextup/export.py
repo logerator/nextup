@@ -7,6 +7,10 @@ from dataclasses import dataclass
 
 TOWN_HALL_ID = 1000001
 SECTIONS = ("buildings", "traps", "heroes")
+MAX_COUNT = 1000  # walls go up to a few hundred; anything above this isn't a real export
+MAX_TIMER = 3650 * 86400  # ten years
+MAX_TIMESTAMP = 4_102_444_800  # 2100-01-01
+BAD_EXPORT = "That export has values outside what the game produces. Paste it again from the game's settings."
 
 
 class ExportError(ValueError):
@@ -73,6 +77,8 @@ def parse_export(raw: str | bytes | dict) -> Village:
                 town_hall = level
             timer = _int(entry.get("timer"))
             count = _int(entry.get("cnt"))
+            if (timer is not None and not 0 <= timer <= MAX_TIMER) or (count is not None and not 0 <= count <= MAX_COUNT):
+                raise ExportError(BAD_EXPORT)
             if timer is not None:
                 in_progress.append(InProgress(data_id, level, timer))
                 owned.append(Owned(data_id, level, 1))
@@ -82,10 +88,13 @@ def parse_export(raw: str | bytes | dict) -> Village:
     if town_hall is None:
         raise ExportError("No Town Hall found in that export. Paste the whole export from the game's settings.")
 
+    timestamp = _int(data.get("timestamp")) or 0
+    if not 0 <= timestamp <= MAX_TIMESTAMP:
+        raise ExportError(BAD_EXPORT)
     tag = data.get("tag")
     return Village(
         tag=tag if isinstance(tag, str) else "",
-        timestamp=_int(data.get("timestamp")) or 0,
+        timestamp=timestamp,
         town_hall=town_hall,
         owned=tuple(owned),
         in_progress=tuple(in_progress),

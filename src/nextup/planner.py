@@ -93,8 +93,11 @@ def make_plan(village: Village, data: GameData, settings: Settings) -> Plan:
         cap = max_level(item, th, hero_hall)
         starts = [(lv, ready) for lv, ready in sorted(upgrading[data_id], key=lambda x: x[1])]
         starts += [(lv, 0) for lv in sorted(idle[data_id], reverse=True)]
+        # Never plan more copies than the Town Hall allows (one for a hero), however many the export claims.
+        allowed = item.counts.get(th, 0) if item.track == "builder" else 1
+        starts = starts[:allowed]
         if item.track == "builder":
-            starts += [(0, 0)] * max(0, item.counts.get(th, 0) - len(starts))
+            starts += [(0, 0)] * (allowed - len(starts))
         by_level = {lv.level: lv for lv in item.levels}
         for index, (level, ready) in enumerate(starts):
             inst = _Instance(item, index, level, ready, cap)
@@ -103,14 +106,13 @@ def make_plan(village: Village, data: GameData, settings: Settings) -> Plan:
 
     hero_halls = [i for i in instances if hero_hall_item and i.item.data_id == hero_hall_item.data_id]
 
-    # Builders: upgrades in progress hold the lowest-numbered builders until their timers end.
+    # Builders: every upgrade in progress (Town Hall and unknown items included) holds a builder.
+    # With more running upgrades than builders, the builders are held by the longest ones, so a
+    # builder only frees up once fewer upgrades are running than there are builders.
+    timer_ends = sorted((ip.seconds_left for ip in village.in_progress), reverse=True)
     free_at = [0] * settings.builders
-    timer_ends = sorted(ready for ups in upgrading.values() for _, ready in ups)
-    for end in timer_ends:
-        for b in range(settings.builders):
-            if free_at[b] == 0:
-                free_at[b] = end
-                break
+    for b, end in enumerate(timer_ends[: settings.builders]):
+        free_at[b] = end
 
     start_balance = {r: int(settings.resources.get(r, 0)) for r in RESOURCES}
     loot = data.loot_per_hour.get(th, {})
@@ -155,17 +157,22 @@ def make_plan(village: Village, data: GameData, settings: Settings) -> Plan:
                 started = True
                 break
 
-        # Jump ahead when nothing can change before a later check-in.
+        # Jump ahead to the next check-in where something can change: a builder frees up,
+        # an instance finishes an upgrade, or loot covers a ready step's cost.
         next_t = t + interval
-        if not started and not any(income.values()):
-            waits = [f for f in free_at if f > t] + [i.ready_at for i in instances if i.ready_at > t]
-            if not waits and all(f <= t for f in free_at):
-                break  # no income and nothing pending: what's left can never be afforded
-            if waits:
-                soonest = min(waits)
-                next_t = max(next_t, -(-soonest // interval) * interval)
-        elif all(f > t for f in free_at):
-            soonest = min(free_at)
+        if not started:
+            events = [f for f in free_at if f > t] + [i.ready_at for i in instances if i.ready_at > t]
+            if any(f <= t for f in free_at):
+                for inst in instances:
+                    if inst.pending and inst.ready_at <= t:
+                        step = inst.pending[0]
+                        rate = income[step.resource]
+                        if rate > 0:
+                            owed = step.cost - start_balance[step.resource] + spent[step.resource]
+                            events.append(-(-owed * 60 * DAY // rate))
+            if not events:
+                break  # nothing will ever change: what's left can't be afforded
+            soonest = max(min(events), t + 1)
             next_t = max(next_t, -(-soonest // interval) * interval)
         t = next_t
 

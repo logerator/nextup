@@ -93,3 +93,27 @@ def test_without_game_data_answers_503(monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     with TestClient(app) as c:
         assert c.post("/api/plan", json=body()).status_code == 503
+
+
+@pytest.mark.parametrize("changes", [{"timestamp": 10**15}, {"timestamp": -10**12}])
+def test_out_of_range_timestamp_is_422_not_500(client, changes):
+    r = client.post("/api/plan", json=body(export=dict(FIXTURE, **changes)))
+    assert r.status_code == 422
+
+
+def test_chunked_oversized_body_is_rejected(client):
+    payload = json.dumps(body(export=dict(FIXTURE, padding="x" * 250_000))).encode()
+
+    def chunks():
+        for i in range(0, len(payload), 16_384):
+            yield payload[i:i + 16_384]
+
+    r = client.post("/api/plan", content=chunks(), headers={"content-type": "application/json"})
+    assert r.status_code == 413
+
+
+def test_chunked_small_body_still_works(client):
+    payload = json.dumps(body()).encode()
+    r = client.post("/api/plan", content=iter([payload[:100], payload[100:]]),
+                    headers={"content-type": "application/json"})
+    assert r.status_code == 200

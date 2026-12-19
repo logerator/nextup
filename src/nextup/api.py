@@ -37,15 +37,43 @@ app = FastAPI(title="NextUp", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
-@app.middleware("http")
-async def limit_body(request: Request, call_next):
-    if request.url.path.startswith("/api/"):
-        length = request.headers.get("content-length")
-        if length is not None and length.isdigit() and int(length) > MAX_BODY:
-            return JSONResponse({"detail": "That export is too large."}, status_code=413)
-        if length is None and len(await request.body()) > MAX_BODY:
-            return JSONResponse({"detail": "That export is too large."}, status_code=413)
-    return await call_next(request)
+class BodyLimit:
+    """Reject /api/ request bodies over MAX_BODY, reading no more than the limit (chunked uploads included)."""
+
+    def __init__(self, app, limit: int = MAX_BODY):
+        self.app, self.limit = app, limit
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not scope["path"].startswith("/api/"):
+            return await self.app(scope, receive, send)
+
+        headers = dict(scope.get("headers") or [])
+        length = headers.get(b"content-length", b"")
+        if length.isdigit() and int(length) > self.limit:
+            return await self._too_large(scope, receive, send)
+
+        messages, total, more = [], 0, True
+        while more:
+            message = await receive()
+            if message["type"] != "http.request":
+                messages.append(message)
+                break
+            total += len(message.get("body", b""))
+            if total > self.limit:
+                return await self._too_large(scope, receive, send)
+            messages.append(message)
+            more = message.get("more_body", False)
+
+        async def replay():
+            return messages.pop(0) if messages else await receive()
+
+        await self.app(scope, replay, send)
+
+    async def _too_large(self, scope, receive, send):
+        await JSONResponse({"detail": "That export is too large."}, status_code=413)(scope, receive, send)
+
+
+app.add_middleware(BodyLimit)
 
 
 @app.exception_handler(RequestValidationError)

@@ -45,3 +45,22 @@ def test_real_sample_parses_if_present():
         pytest.skip("no private sample")
     v = parse_export(p.read_text(encoding="utf-8-sig"))
     assert v.town_hall >= 1 and v.owned
+
+
+@pytest.mark.parametrize("entry", [
+    {"data": 1000008, "lvl": 1, "cnt": 1001},
+    {"data": 1000008, "lvl": 1, "timer": 10**15},
+    {"data": 1000008, "lvl": 1, "timer": -1},
+])
+def test_rejects_out_of_range_entries(entry):
+    raw = json.loads(FIXTURE)
+    raw["buildings"].append(entry)
+    with pytest.raises(ExportError):
+        parse_export(raw)
+
+
+@pytest.mark.parametrize("ts", [10**15, -10**12, -1])
+def test_rejects_out_of_range_timestamp(ts):
+    raw = dict(json.loads(FIXTURE), timestamp=ts)
+    with pytest.raises(ExportError):
+        parse_export(raw)
