@@ -1,6 +1,6 @@
 # NextUp
 
-An upgrade planner for Clash of Clans. Paste the village export from the game, say how many builders you have, how long you play each day and what you're aiming for, and NextUp builds a builder-by-builder plan with a finish date.
+An upgrade planner for Clash of Clans. Paste the village export from the game, say how long you play each day and what you're aiming for, and NextUp builds a builder-by-builder plan with a finish date.
 
 Built with Python, FastAPI and PostgreSQL.
 
@@ -8,7 +8,7 @@ Built with Python, FastAPI and PostgreSQL.
 
 1. **Your village** comes from the game's own export (Settings → More Settings → export village data). It lists every building's level and the upgrades in progress.
 2. **The game data** (upgrade costs, times, Town Hall limits) is loaded into PostgreSQL from the community-maintained [clash-of-clans-data](https://github.com/chiefpansancolt/clash-of-clans-data) repo (MIT licence).
-3. **The planner** simulates your builders. At each check-in, every free builder starts the most important upgrade you can afford. Loot builds up through the day from your play time. Upgrades already running keep their builders until they finish.
+3. **The planner** simulates your builders. At each check-in, every free builder starts the affordable upgrade with the most work still ahead of it, so long chains like heroes never wait behind quick jobs. Loot builds up through the day from your play time. Upgrades already running keep their builders until they finish.
 
 NextUp doesn't use Supercell's API. The API doesn't return building levels, and its keys are tied to a single IP address, which doesn't suit a small public site. Reading the export only ever sees what the player pastes, and that export isn't stored.
 

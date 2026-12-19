@@ -47,6 +47,7 @@ class Plan:
     finish_s: int
     unfinished: int
     unknown_items: int
+    out_of_loot: bool = False  # stopped early: what's left can never be afforded with this income
 
 
 GOLD_PASS_MAX = 20
@@ -156,6 +157,7 @@ def make_plan(village: Village, data: GameData, settings: Settings) -> Plan:
     interval = DAY // settings.checkins_per_day
     horizon = MAX_DAYS * DAY
     steps: list[Step] = []
+    out_of_loot = False
     t = 0
     while t <= horizon and any(i.pending for i in instances):
         started = False
@@ -202,7 +204,8 @@ def make_plan(village: Village, data: GameData, settings: Settings) -> Plan:
                             owed = cheapest - start_balance[step.resource] + spent[step.resource]
                             events.append(-(-owed * 60 * DAY // rate))
             if not events:
-                break  # nothing will ever change: what's left can't be afforded
+                out_of_loot = True  # nothing will ever change: what's left can't be afforded
+                break
             soonest = max(min(events), t + 1)
             next_t = max(next_t, -(-soonest // interval) * interval)
         t = next_t
@@ -213,4 +216,5 @@ def make_plan(village: Village, data: GameData, settings: Settings) -> Plan:
         finish_s=max(ends, default=0),
         unfinished=sum(len(i.pending) for i in instances),
         unknown_items=unknown,
+        out_of_loot=out_of_loot,
     )

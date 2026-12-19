@@ -99,6 +99,7 @@ def test_unaffordable_with_zero_income_ends_unfinished():
     lv = levels((1000, 100, 1, None), (1000, 100, 1, None), (1000, 100, 1, None))
     plan = make_plan(village(5, [Owned(A, 1, 1)]), data(item(A, lv, {5: 1})), settings())
     assert (plan.steps, plan.unfinished, plan.finish_s) == ((), 2, 0)
+    assert plan.out_of_loot  # stopped because no income will ever pay for the rest
 
 
 def test_income_unlocks_later_steps():
@@ -174,6 +175,7 @@ def test_tiny_income_finishes_fast():
     plan = make_plan(village(5, [Owned(A, 1, 40)]), data(item(A, lv, {5: 40}), loot=loot), settings(builders=5, play=1))
     assert time.perf_counter() - t0 < 1
     assert plan.unfinished == 80
+    assert not plan.out_of_loot  # income would get there eventually, just not within the horizon
 
 
 def test_income_jump_starts_on_the_first_affordable_checkin():
@@ -234,6 +236,7 @@ def test_gold_pass_cuts_cost_and_time_when_the_upgrade_starts():
     plan = make_plan(village(5, [Owned(A, 1, 1)]), data(item(A, lv, {5: 1})), settings(gold=1000, gold_pass=True))
     step = plan.steps[0]  # starts on December 19th: 20% off
     assert (step.cost, step.end_s - step.start_s) == (800, 800)
+    assert not plan.out_of_loot
 
 
 def test_gold_pass_early_in_the_season_gives_less():

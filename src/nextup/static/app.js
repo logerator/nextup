@@ -24,7 +24,11 @@
     summary.textContent = plan.finish_at
       ? `Everything finishes ${fmtDate(plan.finish_at)}, in about ${plan.days} days.`
       : 'Nothing left to upgrade for this goal.';
-    if (plan.unfinished) summary.textContent += ` ${plan.unfinished} upgrades couldn't be fitted in within 10 years: try more play time.`;
+    if (plan.unfinished) {
+      summary.textContent += plan.out_of_loot
+        ? ` ${plan.unfinished} upgrades can't be afforded without more income: add play time, or the loot you have now.`
+        : ` ${plan.unfinished} upgrades couldn't be fitted in within 10 years: try more play time.`;
+    }
 
     const notes = [`Planned for ${plan.builders} builders.`, `Game data from ${fmtDate(plan.data_loaded_at)}.`,
       'Loot per hour is a rough estimate.'];

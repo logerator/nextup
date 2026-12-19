@@ -80,6 +80,8 @@ app.add_middleware(BodyLimit)
 async def readable_validation_error(request: Request, exc: RequestValidationError):
     # Never echo the submitted values back: the export carries the player's tag.
     first = exc.errors()[0] if exc.errors() else {}
+    if first.get("type") == "json_invalid" or tuple(first.get("loc", ())) == ("body",):
+        return JSONResponse({"detail": "The request body must be a JSON object."}, status_code=422)
     where = ".".join(str(p) for p in first.get("loc", ()) if p != "body")
     message = first.get("msg", "Invalid request")
     return JSONResponse({"detail": f"{where}: {message}" if where else message}, status_code=422)
@@ -143,6 +145,7 @@ def plan(req: PlanRequest, data: GameData = Depends(get_gamedata)) -> dict:
         "days": round(result.finish_s / 86400, 1),
         "builders": builders,
         "unfinished": result.unfinished,
+        "out_of_loot": result.out_of_loot,
         "unknown_items": result.unknown_items,
         "data_loaded_at": data.loaded_at,
         "steps": [

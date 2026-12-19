@@ -153,3 +153,20 @@ def test_gold_pass_makes_upgrades_cheaper_and_faster(client):
 
 def test_gold_pass_must_be_a_boolean(client):
     assert client.post("/api/plan", json=body(gold_pass="sometimes")).status_code == 422
+
+
+@pytest.mark.parametrize("raw, content_type", [(b"not json at all", "application/json"), (b"not json", "text/plain")])
+def test_body_that_is_not_json_gets_a_readable_422(client, raw, content_type):
+    r = client.post("/api/plan", content=raw, headers={"Content-Type": content_type})
+    assert r.status_code == 422 and r.json()["detail"] == "The request body must be a JSON object."
+
+
+def test_reports_when_the_plan_runs_out_of_loot(client):
+    expensive = GameData(
+        items={1000008: Item(1000008, "cannon", "Cannon", "defense", "builder",
+                             tuple(Level(i, 10**9, "gold", 3600, 1, None) for i in range(1, 14)), {10: 6})},
+        loot_per_hour=GAMEDATA.loot_per_hour, loaded_at=GAMEDATA.loaded_at)
+    app.dependency_overrides[get_gamedata] = lambda: expensive
+    out = client.post("/api/plan", json=body(play_minutes_per_day=0)).json()
+    assert out["unfinished"] > 0 and out["out_of_loot"] is True
+    assert client.post("/api/plan", json=body()).json()["out_of_loot"] is False
