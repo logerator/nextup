@@ -1,0 +1,19 @@
+{
+  "tag": "#TEST0001",
+  "timestamp": 1797663348,
+  "helpers": [{"data": 93000000, "lvl": 1}],
+  "buildings": [
+    {"data": 1000001, "lvl": 10, "cnt": 1},
+    {"data": 1000008, "lvl": 11, "cnt": 4},
+    {"data": 1000008, "lvl": 12, "cnt": 1},
+    {"data": 1000008, "lvl": 12, "timer": 3600},
+    {"data": 1000097, "types": []}
+  ],
+  "traps": [{"data": 12000000, "lvl": 5, "cnt": 2}],
+  "decos": [{"data": 18000000, "cnt": 1}],
+  "obstacles": [{"data": 8000029, "cnt": 3}],
+  "heroes": [
+    {"data": 28000000, "lvl": 40},
+    {"data": 28000001, "lvl": 38, "timer": 7200}
+  ]
+}
